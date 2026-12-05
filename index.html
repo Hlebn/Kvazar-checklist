@@ -59,7 +59,6 @@
       margin-bottom: 16px;
     }
 
-    /* Авторизация */
     .auth-box {
       max-width: 380px;
       margin: 80px auto;
@@ -135,7 +134,6 @@
       font-size: 13px;
     }
 
-    /* Верхняя панель управления */
     .topbar {
       display: flex;
       flex-wrap: wrap;
@@ -183,15 +181,16 @@
       background: var(--bg-input);
       border: 1.5px solid var(--border);
       border-radius: 14px;
-      padding: 16px 12px;
+      padding: 18px 14px;
       color: #fff;
-      text-align: left;
+      text-align: center;
       cursor: pointer;
       transition: 0.15s;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-      min-height: 96px;
+      align-items: center;
+      justify-content: center;
+      min-height: 92px;
     }
 
     .house-btn:hover:not(:disabled) {
@@ -217,24 +216,18 @@
     }
 
     .house-code {
-      font-size: 20px;
+      font-size: 22px;
       font-weight: 800;
-      margin-bottom: 4px;
-    }
-
-    .house-owner {
-      font-size: 12px;
-      color: var(--text-muted);
     }
 
     .house-stat {
-      font-size: 11px;
-      margin-top: 8px;
-      font-weight: 600;
+      font-size: 12px;
+      margin-top: 6px;
+      font-weight: 500;
       color: #cbd5e1;
     }
 
-    /* Схема расположения квартир (как на листе "этаж") */
+    /* Схема расположения квартир */
     .floor-plan {
       display: flex;
       flex-direction: column;
@@ -435,24 +428,23 @@
 
   <script>
     // ВСТАВЬТЕ СЮДА ССЫЛКУ НА ВАШ ВЕБ-СКРИПТ GOOGLE APPS SCRIPT:
-    const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyq4VIPAWeb7-na_QBa64BrY2DfkC0Bj1iCz5cGZpSQsMCBTwqqBzZ-8JrGH-Y8HkrT/exec';
+    const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/ВАШ_SCRIPT_ID/exec';
 
     const housesConfig = [
-      { id: "И-6", owner: "Башаров И.Т", locked: false },
-      { id: "И-7", owner: "Башаров И.Т", locked: false },
-      { id: "И-8", owner: "Дмитриев И.П", locked: false },
-      { id: "И-9", owner: "Козлов А.Н", locked: false },
-      { id: "К-6", owner: "Колесников Н.Н", locked: false },
-      { id: "К-7", owner: "Колесников Н.Н", locked: false },
-      { id: "К-8", owner: "Дмитриев И.П", locked: false },
-      { id: "К-9", owner: "СОТРУДНИКИ", locked: true },
-      { id: "Л-6", owner: "Завадин Н.А", locked: false },
-      { id: "Л-7", owner: "Завадин Н.А", locked: false },
-      { id: "Л-8", owner: "Козлов А.Н", locked: false },
-      { id: "Л-9", owner: "ПАТРИОТЫ", locked: true }
+      { id: "И-6", locked: false },
+      { id: "И-7", locked: false },
+      { id: "И-8", locked: false },
+      { id: "И-9", locked: false },
+      { id: "К-6", locked: false },
+      { id: "К-7", locked: false },
+      { id: "К-8", locked: false },
+      { id: "К-9", locked: true },
+      { id: "Л-6", locked: false },
+      { id: "Л-7", locked: false },
+      { id: "Л-8", locked: false },
+      { id: "Л-9", locked: true }
     ];
 
-    // Расположение квартир как на листе "этаж"
     const topFloorApts = [29, 28, 27, 26, 25, 24, 23, 22, 21];
     const bottomFloorApts = [30, 32, 31, null, null, 17, 18, 19, 20];
 
@@ -477,11 +469,21 @@
 
     let sessionCode = "";
     let selectedDateStr = "";
-    let appState = {};
+    let appState = createEmptyState();
     let currentHouse = null;
     let currentApt = null;
 
-    // Устанавливаем сегодняшнюю дату по умолчанию
+    function createEmptyState() {
+      const empty = {};
+      housesConfig.forEach(h => {
+        empty[h.id] = {};
+        for (let apt = 17; apt <= 32; apt++) {
+          empty[h.id][apt] = new Array(16).fill(false);
+        }
+      });
+      return empty;
+    }
+
     const dateInput = document.getElementById('date-picker');
     const today = new Date();
     dateInput.value = today.toISOString().split('T')[0];
@@ -501,7 +503,6 @@
       document.getElementById(id).classList.add('active');
     }
 
-    // Проверка кода доступа при каждом входе
     async function verifyAccessCode() {
       const input = document.getElementById('access-code-input').value.trim();
       const errEl = document.getElementById('auth-error');
@@ -537,9 +538,13 @@
         const json = await res.json();
         if (json.state) {
           appState = json.state;
+        } else {
+          console.warn('Ответ таблицы:', json);
+          appState = createEmptyState();
         }
       } catch (e) {
-        alert('Не удалось загрузить данные за выбранную дату.');
+        console.error('Ошибка загрузки:', e);
+        appState = createEmptyState();
       } finally {
         showLoader(false);
       }
@@ -563,10 +568,7 @@
           btn.classList.add('locked');
           btn.disabled = true;
           btn.innerHTML = `
-            <div>
-              <div class="house-code">${h.id}</div>
-              <div class="house-owner">${h.owner}</div>
-            </div>
+            <div class="house-code">${h.id}</div>
             <div class="house-stat">Закрыт</div>
           `;
         } else {
@@ -582,10 +584,7 @@
           else if (problemApts >= 3) btn.classList.add('yellow');
 
           btn.innerHTML = `
-            <div>
-              <div class="house-code">${h.id}</div>
-              <div class="house-owner">${h.owner}</div>
-            </div>
+            <div class="house-code">${h.id}</div>
             <div class="house-stat">Кв. с нарушениями: ${problemApts}</div>
           `;
           btn.onclick = () => renderApts(h.id);
@@ -602,6 +601,10 @@
       document.getElementById('house-title').textContent = `Корпус ${houseId} — план квартир (${selectedDateStr})`;
       const plan = document.getElementById('floor-plan');
       plan.innerHTML = '';
+
+      if (!appState[houseId]) {
+        appState[houseId] = createEmptyState()[houseId];
+      }
 
       [topFloorApts, bottomFloorApts].forEach(rowApts => {
         const rowDiv = document.createElement('div');
@@ -691,7 +694,6 @@
           })
         });
 
-        // Небольшая пауза, чтобы таблица успела записать данные, и возврат к списку квартир
         setTimeout(() => {
           showLoader(false);
           renderApts(currentHouse);
