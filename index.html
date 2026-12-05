@@ -2,11 +2,45 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <title>Прототип: Учёт нарушений в квартирах</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Контроль нарушений проживания</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
+    :root {
+      --bg-page: #0b0f19;
+      --bg-card: #141b2d;
+      --bg-input: #1a233a;
+      --primary: #3b66f5;
+      --primary-hover: #2d52d9;
+      --text-main: #f1f5f9;
+      --text-muted: #8e9bb2;
+      --border: #263352;
+      --green: #16a34a;
+      --yellow: #eab308;
+      --red: #dc2626;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', -apple-system, sans-serif;
+    }
+
     body {
-      font-family: Arial, sans-serif;
-      margin: 20px;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 20px 14px 50px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 900px;
     }
 
     .screen {
@@ -17,254 +51,623 @@
       display: block;
     }
 
-    /* Сетка домов 4 в ряд, 3 строки */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+      margin-bottom: 16px;
+    }
+
+    /* Авторизация */
+    .auth-box {
+      max-width: 380px;
+      margin: 80px auto;
+      text-align: center;
+    }
+
+    .auth-box h1 {
+      font-size: 20px;
+      margin-bottom: 8px;
+    }
+
+    .auth-box p {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 20px;
+    }
+
+    input[type="text"], input[type="password"], input[type="date"] {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--bg-input);
+      color: #fff;
+      font-size: 16px;
+      outline: none;
+      text-align: center;
+      letter-spacing: 2px;
+      margin-bottom: 14px;
+    }
+
+    input[type="date"] {
+      width: auto;
+      letter-spacing: normal;
+      font-size: 14px;
+      padding: 9px 14px;
+      margin-bottom: 0;
+    }
+
+    input:focus {
+      border-color: var(--primary);
+    }
+
+    .btn {
+      padding: 13px 20px;
+      border-radius: 12px;
+      border: none;
+      background: var(--primary);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .btn:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-full {
+      width: 100%;
+    }
+
+    .btn-back {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      padding: 9px 16px;
+      font-size: 13px;
+    }
+
+    /* Верхняя панель управления */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    /* Сетка домов 4x3 */
     .houses-grid {
       display: grid;
-      grid-template-columns: repeat(4, 140px);
-      gap: 15px;
-      margin-top: 20px;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 650px) {
+      .houses-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
     }
 
     .house-btn {
-      height: 90px;
-      font-size: 20px;
-      font-weight: bold;
+      background: var(--bg-input);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 12px;
+      color: #fff;
+      text-align: left;
       cursor: pointer;
-      border: 2px solid #333;
-      background-color: #f0f0f0;
+      transition: 0.15s;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 96px;
+    }
+
+    .house-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      border-color: var(--primary);
     }
 
     .house-btn.locked {
-      background-color: #cccccc;
-      color: #666666;
-      border-color: #999999;
+      background: #101522;
+      border-color: #1c2438;
+      color: #4b5563;
       cursor: not-allowed;
     }
 
     .house-btn.yellow {
-      background-color: #ffeb3b;
+      background: rgba(234, 179, 8, 0.18);
+      border-color: var(--yellow);
     }
 
     .house-btn.red {
-      background-color: #f44336;
-      color: #ffffff;
+      background: rgba(220, 38, 38, 0.22);
+      border-color: var(--red);
     }
 
-    /* Сетка квартир */
-    .apts-grid {
+    .house-code {
+      font-size: 20px;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .house-owner {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .house-stat {
+      font-size: 11px;
+      margin-top: 8px;
+      font-weight: 600;
+      color: #cbd5e1;
+    }
+
+    /* Схема расположения квартир (как на листе "этаж") */
+    .floor-plan {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+    }
+
+    .floor-row {
       display: grid;
-      grid-template-columns: repeat(4, 100px);
-      gap: 10px;
-      margin-top: 20px;
+      grid-template-columns: repeat(9, minmax(72px, 1fr));
+      gap: 8px;
+    }
+
+    .apt-slot-empty {
+      background: transparent;
     }
 
     .apt-btn {
-      height: 60px;
-      font-size: 16px;
-      font-weight: bold;
+      border-radius: 12px;
+      padding: 12px 6px;
+      border: 1.5px solid rgba(255, 255, 255, 0.1);
+      color: #fff;
+      font-weight: 700;
       cursor: pointer;
-      border: 1px solid #333;
-      background-color: #4caf50; /* По умолчанию (0 нарушений) — зелёный */
-      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      transition: 0.15s;
+    }
+
+    .apt-btn:hover {
+      transform: scale(1.04);
+    }
+
+    .apt-btn.green {
+      background: rgba(22, 163, 74, 0.25);
+      border-color: var(--green);
+      color: #86efac;
     }
 
     .apt-btn.yellow {
-      background-color: #ffeb3b;
-      color: #000000;
+      background: rgba(234, 179, 8, 0.25);
+      border-color: var(--yellow);
+      color: #fde047;
     }
 
     .apt-btn.red {
-      background-color: #f44336;
-      color: #ffffff;
+      background: rgba(220, 38, 38, 0.28);
+      border-color: var(--red);
+      color: #fca5a5;
+    }
+
+    .apt-num {
+      font-size: 16px;
+    }
+
+    .apt-badge {
+      font-size: 11px;
+      opacity: 0.9;
     }
 
     /* Таблица нарушений */
-    table {
+    .violations-table {
+      width: 100%;
       border-collapse: collapse;
-      margin-top: 20px;
-      width: 350px;
+      margin-top: 10px;
     }
 
-    th, td {
-      border: 1px solid #333;
-      padding: 8px 12px;
+    .violations-table th, .violations-table td {
+      border-bottom: 1px solid var(--border);
+      padding: 12px 10px;
       text-align: left;
+      font-size: 13px;
+      line-height: 1.4;
     }
 
-    .back-btn {
-      padding: 8px 14px;
-      font-size: 14px;
+    .violations-table th {
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .cat-row td {
+      background: #1a233a;
+      color: #93c5fd;
+      font-weight: 700;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .checkbox-cell {
+      text-align: center !important;
+      width: 60px;
+    }
+
+    input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--primary);
       cursor: pointer;
-      margin-bottom: 10px;
+    }
+
+    .loader-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 15, 25, 0.85);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .error-text {
+      color: #f87171;
+      font-size: 13px;
+      margin-top: 8px;
     }
   </style>
 </head>
 <body>
 
-  <!-- ЭКРАН 1: ВЫБОР ДОМА -->
-  <div id="screen-houses" class="screen active">
-    <h2>Выберите дом</h2>
-    <p>Серые — закрыты. Жёлтый — 3–5 кв. с нарушениями. Красный — >5 кв. с нарушениями.</p>
-    <div id="houses-container" class="houses-grid"></div>
-  </div>
+  <div id="loader" class="loader-overlay">Синхронизация с таблицей...</div>
 
-  <!-- ЭКРАН 2: ВЫБОР КВАРТИРЫ -->
-  <div id="screen-apts" class="screen">
-    <button class="back-btn" onclick="showHouses()">← Назад к домам</button>
-    <h2 id="selected-house-title">Дом</h2>
-    <p>Зелёный — без нарушений. Жёлтый — 1–5 нарушений. Красный — >5 нарушений.</p>
-    <div id="apts-container" class="apts-grid"></div>
-  </div>
+  <div class="app">
+    <!-- ЭКРАН 0: ЗАПРОС КОДА ДОСТУПА -->
+    <div id="screen-auth" class="screen active">
+      <div class="card auth-box">
+        <h1>Вход в систему учёта</h1>
+        <p>Введите ежедневный код доступа из вкладки «Доступ» в Google Таблице</p>
+        <input type="password" id="access-code-input" placeholder="••••••" maxlength="10">
+        <button class="btn btn-full" onclick="verifyAccessCode()">Войти</button>
+        <div id="auth-error" class="error-text"></div>
+      </div>
+    </div>
 
-  <!-- ЭКРАН 3: ТАБЛИЦА НАРУШЕНИЙ -->
-  <div id="screen-violations" class="screen">
-    <button class="back-btn" onclick="showApts(currentHouse)">← Назад к квартирам</button>
-    <h2 id="selected-apt-title">Квартира</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>Вид нарушения</th>
-          <th>Отметка</th>
-        </tr>
-      </thead>
-      <tbody id="violations-tbody"></tbody>
-    </table>
+    <!-- ЭКРАН 1: ВЫБОР ДОМА -->
+    <div id="screen-houses" class="screen">
+      <div class="card">
+        <div class="topbar">
+          <div>
+            <h2 style="font-size: 18px; margin-bottom: 4px;">Выбор корпуса</h2>
+            <div class="legend">
+              <span><i class="dot" style="background: #4b5563;"></i> Закрыт</span>
+              <span><i class="dot" style="background: var(--yellow);"></i> 3–5 кв. с нарушениями</span>
+              <span><i class="dot" style="background: var(--red);"></i> >5 кв. с нарушениями</span>
+            </div>
+          </div>
+          <div>
+            <input type="date" id="date-picker" onchange="onDateChange()">
+          </div>
+        </div>
+        <div id="houses-grid" class="houses-grid"></div>
+      </div>
+    </div>
+
+    <!-- ЭКРАН 2: ПЛАН КВАРТИР -->
+    <div id="screen-apts" class="screen">
+      <div class="card">
+        <div class="topbar">
+          <button class="btn btn-back" onclick="renderHouses()">← Назад к домам</button>
+          <div class="legend">
+            <span><i class="dot" style="background: var(--green);"></i> 0 нарушений</span>
+            <span><i class="dot" style="background: var(--yellow);"></i> 1–5 нарушений</span>
+            <span><i class="dot" style="background: var(--red);"></i> >5 нарушений</span>
+          </div>
+        </div>
+        <h2 id="house-title" style="font-size: 18px; margin-bottom: 16px;">Дом</h2>
+        <div id="floor-plan" class="floor-plan"></div>
+      </div>
+    </div>
+
+    <!-- ЭКРАН 3: ТАБЛИЦА НАРУШЕНИЙ ПО КВАРТИРЕ -->
+    <div id="screen-violations" class="screen">
+      <div class="card">
+        <div class="topbar">
+          <button class="btn btn-back" onclick="renderApts(currentHouse)">← Назад к квартирам</button>
+          <button class="btn" id="save-btn" onclick="saveAptViolations()">Сохранить в таблицу</button>
+        </div>
+        <h2 id="apt-title" style="font-size: 18px; margin-bottom: 6px;">Квартира</h2>
+        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px;">Отметьте выявленные нарушения и нажмите «Сохранить»</p>
+
+        <table class="violations-table">
+          <thead>
+            <tr>
+              <th>Типы нарушений правил проживания</th>
+              <th class="checkbox-cell">Отметка</th>
+            </tr>
+          </thead>
+          <tbody id="violations-tbody"></tbody>
+        </table>
+      </div>
+    </div>
   </div>
 
   <script>
-    // Порядок домов слева направо: от 6 до 9
-    const housesList = [
-      "И6", "И7", "И8", "И9",
-      "К6", "К7", "К8", "К9",
-      "Л6", "Л7", "Л8", "Л9"
+    // ВСТАВЬТЕ СЮДА ССЫЛКУ НА ВАШ ВЕБ-СКРИПТ GOOGLE APPS SCRIPT:
+    const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/ВАШ_SCRIPT_ID/exec';
+
+    const housesConfig = [
+      { id: "И-6", owner: "Башаров И.Т", locked: false },
+      { id: "И-7", owner: "Башаров И.Т", locked: false },
+      { id: "И-8", owner: "Дмитриев И.П", locked: false },
+      { id: "И-9", owner: "Козлов А.Н", locked: false },
+      { id: "К-6", owner: "Колесников Н.Н", locked: false },
+      { id: "К-7", owner: "Колесников Н.Н", locked: false },
+      { id: "К-8", owner: "Дмитриев И.П", locked: false },
+      { id: "К-9", owner: "СОТРУДНИКИ", locked: true },
+      { id: "Л-6", owner: "Завадин Н.А", locked: false },
+      { id: "Л-7", owner: "Завадин Н.А", locked: false },
+      { id: "Л-8", owner: "Козлов А.Н", locked: false },
+      { id: "Л-9", owner: "ПАТРИОТЫ", locked: true }
     ];
 
-    const lockedHouses = ["К9", "Л9"];
+    // Расположение квартир как на листе "этаж"
+    const topFloorApts = [29, 28, 27, 26, 25, 24, 23, 22, 21];
+    const bottomFloorApts = [30, 32, 31, null, null, 17, 18, 19, 20];
 
-    // Тестовый список нарушений
-    const testViolations = [
-      "1 нарушение",
-      "2 нарушение",
-      "3 нарушение",
-      "4 нарушение",
-      "5 нарушение",
-      "6 нарушение",
-      "7 нарушение",
-      "8 нарушение",
-      "9 нарушение",
-      "10 нарушение"
+    const violationsSchema = [
+      { category: "Несоблюдение комендантского часа:", index: 0, text: "Нахождение в помещении лиц, не являющихся потребителями" },
+      { category: null, index: 1, text: "Отсутствие Потребителя в помещении без заявления" },
+      { category: null, index: 2, text: "Нахождение в помещении лиц противоположного пола" },
+      { category: null, index: 3, text: "Нахождение обучающихся 1 курса в местах пребывания старших курсов" },
+      { category: "Общие нарушения:", index: 4, text: "Употребление и хранение никотиносодержащей продукции" },
+      { category: null, index: 5, text: "Употребление и хранение энергетических напитков" },
+      { category: "Запрещается проносить, хранить и употреблять:", index: 6, text: "Алкогольные, слабоалкогольные напитки" },
+      { category: null, index: 7, text: "Наркотические средства и психотропные вещества" },
+      { category: null, index: 8, text: "Нахождение на объекте в состоянии опьянения" },
+      { category: "Режим и безопасность:", index: 9, text: "Использование дополнительных запирающих устройств" },
+      { category: null, index: 10, text: "Несоблюдение правил санитарно-гигиенических норм" },
+      { category: null, index: 11, text: "Хранение, ношение и использование огнестрельного оружия либо с возможностью стрельбы метательными снарядами" },
+      { category: null, index: 12, text: "Хранение, ношение и использование холодного оружия (кинжалы, кортики, штыки, складные ножи)" },
+      { category: null, index: 13, text: "Использование и хранение БПЛА" },
+      { category: null, index: 14, text: "Использование и хранение взрывчатых и дымообразующих веществ, пиротехнических изделий" },
+      { category: null, index: 15, text: "Использование и хранение легковоспламеняющихся веществ и материалов" }
     ];
 
-    // Хранилище данных в памяти: state["И6"][17] = [true, false, ...]
-    const state = {};
-    housesList.forEach(house => {
-      state[house] = {};
-      for (let apt = 17; apt <= 32; apt++) {
-        state[house][apt] = new Array(testViolations.length).fill(false);
-      }
-    });
-
+    let sessionCode = "";
+    let selectedDateStr = "";
+    let appState = {};
     let currentHouse = null;
     let currentApt = null;
 
-    function switchScreen(screenId) {
-      document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
-      document.getElementById(screenId).classList.add('active');
+    // Устанавливаем сегодняшнюю дату по умолчанию
+    const dateInput = document.getElementById('date-picker');
+    const today = new Date();
+    dateInput.value = today.toISOString().split('T')[0];
+    selectedDateStr = formatRuDate(dateInput.value);
+
+    function formatRuDate(isoDate) {
+      const [y, m, d] = isoDate.split('-');
+      return `${d}.${m}.${y}`;
     }
 
-    // Отрисовка экрана домов
-    function showHouses() {
-      const container = document.getElementById('houses-container');
-      container.innerHTML = '';
+    function showLoader(show) {
+      document.getElementById('loader').style.display = show ? 'flex' : 'none';
+    }
 
-      housesList.forEach(house => {
+    function switchScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+
+    // Проверка кода доступа при каждом входе
+    async function verifyAccessCode() {
+      const input = document.getElementById('access-code-input').value.trim();
+      const errEl = document.getElementById('auth-error');
+      errEl.textContent = '';
+
+      if (!input) {
+        errEl.textContent = 'Введите код доступа';
+        return;
+      }
+
+      showLoader(true);
+      try {
+        const res = await fetch(`${GOOGLE_SCRIPT_URL}?action=auth&code=${encodeURIComponent(input)}`);
+        const json = await res.json();
+        if (json.valid) {
+          sessionCode = input;
+          await loadDataForDate(selectedDateStr);
+          renderHouses();
+        } else {
+          errEl.textContent = 'Неверный код доступа. Проверьте вкладку «Доступ» в таблице.';
+        }
+      } catch (e) {
+        errEl.textContent = 'Ошибка соединения с Google Таблицей.';
+      } finally {
+        showLoader(false);
+      }
+    }
+
+    async function loadDataForDate(dateStr) {
+      showLoader(true);
+      try {
+        const res = await fetch(`${GOOGLE_SCRIPT_URL}?action=getData&code=${encodeURIComponent(sessionCode)}&date=${encodeURIComponent(dateStr)}`);
+        const json = await res.json();
+        if (json.state) {
+          appState = json.state;
+        }
+      } catch (e) {
+        alert('Не удалось загрузить данные за выбранную дату.');
+      } finally {
+        showLoader(false);
+      }
+    }
+
+    async function onDateChange() {
+      selectedDateStr = formatRuDate(dateInput.value);
+      await loadDataForDate(selectedDateStr);
+      renderHouses();
+    }
+
+    function renderHouses() {
+      const grid = document.getElementById('houses-grid');
+      grid.innerHTML = '';
+
+      housesConfig.forEach(h => {
         const btn = document.createElement('button');
         btn.className = 'house-btn';
-        btn.textContent = house;
 
-        if (lockedHouses.includes(house)) {
+        if (h.locked) {
           btn.classList.add('locked');
           btn.disabled = true;
+          btn.innerHTML = `
+            <div>
+              <div class="house-code">${h.id}</div>
+              <div class="house-owner">${h.owner}</div>
+            </div>
+            <div class="house-stat">Закрыт</div>
+          `;
         } else {
-          // Считаем квартиры, в которых есть хотя бы 1 нарушение
-          let problemAptsCount = 0;
-          for (let apt = 17; apt <= 32; apt++) {
-            const count = state[house][apt].filter(Boolean).length;
-            if (count > 0) {
-              problemAptsCount++;
+          let problemApts = 0;
+          if (appState[h.id]) {
+            for (let apt = 17; apt <= 32; apt++) {
+              const count = (appState[h.id][apt] || []).filter(Boolean).length;
+              if (count > 0) problemApts++;
             }
           }
 
-          // Логика цветов дома: 3–5 жёлтый, >5 красный
-          if (problemAptsCount > 5) {
-            btn.classList.add('red');
-          } else if (problemAptsCount >= 3) {
-            btn.classList.add('yellow');
-          }
+          if (problemApts > 5) btn.classList.add('red');
+          else if (problemApts >= 3) btn.classList.add('yellow');
 
-          btn.onclick = () => showApts(house);
+          btn.innerHTML = `
+            <div>
+              <div class="house-code">${h.id}</div>
+              <div class="house-owner">${h.owner}</div>
+            </div>
+            <div class="house-stat">Кв. с нарушениями: ${problemApts}</div>
+          `;
+          btn.onclick = () => renderApts(h.id);
         }
 
-        container.appendChild(btn);
+        grid.appendChild(btn);
       });
 
       switchScreen('screen-houses');
     }
 
-    // Отрисовка экрана квартир (17 - 32)
-    function showApts(house) {
-      currentHouse = house;
-      document.getElementById('selected-house-title').textContent = `Дом ${house} — выбор квартиры`;
-      const container = document.getElementById('apts-container');
-      container.innerHTML = '';
+    function renderApts(houseId) {
+      currentHouse = houseId;
+      document.getElementById('house-title').textContent = `Корпус ${houseId} — план квартир (${selectedDateStr})`;
+      const plan = document.getElementById('floor-plan');
+      plan.innerHTML = '';
 
-      for (let apt = 17; apt <= 32; apt++) {
-        const btn = document.createElement('button');
-        btn.className = 'apt-btn';
-        
-        const violationsCount = state[house][apt].filter(Boolean).length;
-        btn.textContent = `Кв. ${apt} (${violationsCount})`;
+      [topFloorApts, bottomFloorApts].forEach(rowApts => {
+        const rowDiv = document.createElement('div');
+        rowDiv.className = 'floor-row';
 
-        // Логика цветов квартиры: 0 — зелёный, 1–5 — жёлтый, >5 — красный
-        if (violationsCount > 5) {
-          btn.classList.add('red');
-        } else if (violationsCount >= 1) {
-          btn.classList.add('yellow');
-        }
+        rowApts.forEach(aptNum => {
+          if (aptNum === null) {
+            const empty = document.createElement('div');
+            empty.className = 'apt-slot-empty';
+            rowDiv.appendChild(empty);
+          } else {
+            const count = (appState[houseId][aptNum] || []).filter(Boolean).length;
+            const btn = document.createElement('button');
+            btn.className = 'apt-btn';
 
-        btn.onclick = () => showViolations(house, apt);
-        container.appendChild(btn);
-      }
+            if (count > 5) btn.classList.add('red');
+            else if (count >= 1) btn.classList.add('yellow');
+            else btn.classList.add('green');
+
+            btn.innerHTML = `
+              <span class="apt-num">Кв. ${aptNum}</span>
+              <span class="apt-badge">Наруш.: ${count}</span>
+            `;
+            btn.onclick = () => renderViolations(houseId, aptNum);
+            rowDiv.appendChild(btn);
+          }
+        });
+
+        plan.appendChild(rowDiv);
+      });
 
       switchScreen('screen-apts');
     }
 
-    // Отрисовка таблицы нарушений
-    function showViolations(house, apt) {
-      currentHouse = house;
-      currentApt = apt;
-      document.getElementById('selected-apt-title').textContent = `Дом ${house}, Квартира №${apt}`;
-      
+    function renderViolations(houseId, aptNum) {
+      currentHouse = houseId;
+      currentApt = aptNum;
+      document.getElementById('apt-title').textContent = `Корпус ${houseId}, Квартира №${aptNum} (${selectedDateStr})`;
       const tbody = document.getElementById('violations-tbody');
       tbody.innerHTML = '';
 
-      testViolations.forEach((vName, idx) => {
+      const currentChecks = appState[houseId][aptNum];
+
+      violationsSchema.forEach(item => {
+        if (item.category) {
+          const catTr = document.createElement('tr');
+          catTr.className = 'cat-row';
+          catTr.innerHTML = `<td colspan="2">${item.category}</td>`;
+          tbody.appendChild(catTr);
+        }
+
         const tr = document.createElement('tr');
-        
-        const tdName = document.createElement('td');
-        tdName.textContent = vName;
+        const tdText = document.createElement('td');
+        tdText.textContent = item.text;
 
         const tdCheck = document.createElement('td');
-        const checkbox = document.createElement('input');
-        checkbox.type = 'checkbox';
-        checkbox.checked = state[house][apt][idx];
-        
-        checkbox.onchange = () => {
-          state[house][apt][idx] = checkbox.checked;
+        tdCheck.className = 'checkbox-cell';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = currentChecks[item.index];
+        cb.onchange = () => {
+          currentChecks[item.index] = cb.checked;
         };
 
-        tdCheck.appendChild(checkbox);
-        tr.appendChild(tdName);
+        tdCheck.appendChild(cb);
+        tr.appendChild(tdText);
         tr.appendChild(tdCheck);
         tbody.appendChild(tr);
       });
@@ -272,7 +675,32 @@
       switchScreen('screen-violations');
     }
 
-    showHouses();
+    async function saveAptViolations() {
+      showLoader(true);
+      try {
+        await fetch(GOOGLE_SCRIPT_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            code: sessionCode,
+            date: selectedDateStr,
+            house: currentHouse,
+            apt: currentApt,
+            checks: appState[currentHouse][currentApt]
+          })
+        });
+
+        // Небольшая пауза, чтобы таблица успела записать данные, и возврат к списку квартир
+        setTimeout(() => {
+          showLoader(false);
+          renderApts(currentHouse);
+        }, 700);
+      } catch (e) {
+        showLoader(false);
+        alert('Ошибка при сохранении в таблицу.');
+      }
+    }
   </script>
 </body>
 </html>
