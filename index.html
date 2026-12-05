@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Прототип: Учёт нарушений в квартирах</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+    }
+
+    .screen {
+      display: none;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    /* Сетка домов 4 в ряд, 3 строки */
+    .houses-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 140px);
+      gap: 15px;
+      margin-top: 20px;
+    }
+
+    .house-btn {
+      height: 90px;
+      font-size: 20px;
+      font-weight: bold;
+      cursor: pointer;
+      border: 2px solid #333;
+      background-color: #f0f0f0;
+    }
+
+    .house-btn.locked {
+      background-color: #cccccc;
+      color: #666666;
+      border-color: #999999;
+      cursor: not-allowed;
+    }
+
+    .house-btn.yellow {
+      background-color: #ffeb3b;
+    }
+
+    .house-btn.red {
+      background-color: #f44336;
+      color: #ffffff;
+    }
+
+    /* Сетка квартир */
+    .apts-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 100px);
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .apt-btn {
+      height: 60px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      border: 1px solid #333;
+      background-color: #4caf50; /* По умолчанию (0 нарушений) — зелёный */
+      color: #ffffff;
+    }
+
+    .apt-btn.yellow {
+      background-color: #ffeb3b;
+      color: #000000;
+    }
+
+    .apt-btn.red {
+      background-color: #f44336;
+      color: #ffffff;
+    }
+
+    /* Таблица нарушений */
+    table {
+      border-collapse: collapse;
+      margin-top: 20px;
+      width: 350px;
+    }
+
+    th, td {
+      border: 1px solid #333;
+      padding: 8px 12px;
+      text-align: left;
+    }
+
+    .back-btn {
+      padding: 8px 14px;
+      font-size: 14px;
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ЭКРАН 1: ВЫБОР ДОМА -->
+  <div id="screen-houses" class="screen active">
+    <h2>Выберите дом</h2>
+    <p>Серые — закрыты. Жёлтый — 3–5 кв. с нарушениями. Красный — >5 кв. с нарушениями.</p>
+    <div id="houses-container" class="houses-grid"></div>
+  </div>
+
+  <!-- ЭКРАН 2: ВЫБОР КВАРТИРЫ -->
+  <div id="screen-apts" class="screen">
+    <button class="back-btn" onclick="showHouses()">← Назад к домам</button>
+    <h2 id="selected-house-title">Дом</h2>
+    <p>Зелёный — без нарушений. Жёлтый — 1–5 нарушений. Красный — >5 нарушений.</p>
+    <div id="apts-container" class="apts-grid"></div>
+  </div>
+
+  <!-- ЭКРАН 3: ТАБЛИЦА НАРУШЕНИЙ -->
+  <div id="screen-violations" class="screen">
+    <button class="back-btn" onclick="showApts(currentHouse)">← Назад к квартирам</button>
+    <h2 id="selected-apt-title">Квартира</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Вид нарушения</th>
+          <th>Отметка</th>
+        </tr>
+      </thead>
+      <tbody id="violations-tbody"></tbody>
+    </table>
+  </div>
+
+  <script>
+    // Порядок домов слева направо: от 6 до 9
+    const housesList = [
+      "И6", "И7", "И8", "И9",
+      "К6", "К7", "К8", "К9",
+      "Л6", "Л7", "Л8", "Л9"
+    ];
+
+    const lockedHouses = ["К9", "Л9"];
+
+    // Тестовый список нарушений
+    const testViolations = [
+      "1 нарушение",
+      "2 нарушение",
+      "3 нарушение",
+      "4 нарушение",
+      "5 нарушение",
+      "6 нарушение",
+      "7 нарушение",
+      "8 нарушение",
+      "9 нарушение",
+      "10 нарушение"
+    ];
+
+    // Хранилище данных в памяти: state["И6"][17] = [true, false, ...]
+    const state = {};
+    housesList.forEach(house => {
+      state[house] = {};
+      for (let apt = 17; apt <= 32; apt++) {
+        state[house][apt] = new Array(testViolations.length).fill(false);
+      }
+    });
+
+    let currentHouse = null;
+    let currentApt = null;
+
+    function switchScreen(screenId) {
+      document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+      document.getElementById(screenId).classList.add('active');
+    }
+
+    // Отрисовка экрана домов
+    function showHouses() {
+      const container = document.getElementById('houses-container');
+      container.innerHTML = '';
+
+      housesList.forEach(house => {
+        const btn = document.createElement('button');
+        btn.className = 'house-btn';
+        btn.textContent = house;
+
+        if (lockedHouses.includes(house)) {
+          btn.classList.add('locked');
+          btn.disabled = true;
+        } else {
+          // Считаем квартиры, в которых есть хотя бы 1 нарушение
+          let problemAptsCount = 0;
+          for (let apt = 17; apt <= 32; apt++) {
+            const count = state[house][apt].filter(Boolean).length;
+            if (count > 0) {
+              problemAptsCount++;
+            }
+          }
+
+          // Логика цветов дома: 3–5 жёлтый, >5 красный
+          if (problemAptsCount > 5) {
+            btn.classList.add('red');
+          } else if (problemAptsCount >= 3) {
+            btn.classList.add('yellow');
+          }
+
+          btn.onclick = () => showApts(house);
+        }
+
+        container.appendChild(btn);
+      });
+
+      switchScreen('screen-houses');
+    }
+
+    // Отрисовка экрана квартир (17 - 32)
+    function showApts(house) {
+      currentHouse = house;
+      document.getElementById('selected-house-title').textContent = `Дом ${house} — выбор квартиры`;
+      const container = document.getElementById('apts-container');
+      container.innerHTML = '';
+
+      for (let apt = 17; apt <= 32; apt++) {
+        const btn = document.createElement('button');
+        btn.className = 'apt-btn';
+        
+        const violationsCount = state[house][apt].filter(Boolean).length;
+        btn.textContent = `Кв. ${apt} (${violationsCount})`;
+
+        // Логика цветов квартиры: 0 — зелёный, 1–5 — жёлтый, >5 — красный
+        if (violationsCount > 5) {
+          btn.classList.add('red');
+        } else if (violationsCount >= 1) {
+          btn.classList.add('yellow');
+        }
+
+        btn.onclick = () => showViolations(house, apt);
+        container.appendChild(btn);
+      }
+
+      switchScreen('screen-apts');
+    }
+
+    // Отрисовка таблицы нарушений
+    function showViolations(house, apt) {
+      currentHouse = house;
+      currentApt = apt;
+      document.getElementById('selected-apt-title').textContent = `Дом ${house}, Квартира №${apt}`;
+      
+      const tbody = document.getElementById('violations-tbody');
+      tbody.innerHTML = '';
+
+      testViolations.forEach((vName, idx) => {
+        const tr = document.createElement('tr');
+        
+        const tdName = document.createElement('td');
+        tdName.textContent = vName;
+
+        const tdCheck = document.createElement('td');
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.checked = state[house][apt][idx];
+        
+        checkbox.onchange = () => {
+          state[house][apt][idx] = checkbox.checked;
+        };
+
+        tdCheck.appendChild(checkbox);
+        tr.appendChild(tdName);
+        tr.appendChild(tdCheck);
+        tbody.appendChild(tr);
+      });
+
+      switchScreen('screen-violations');
+    }
+
+    showHouses();
+  </script>
+</body>
+</html>
