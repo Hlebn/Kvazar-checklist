@@ -164,7 +164,6 @@
       display: inline-block;
     }
 
-    /* Сетка домов 4x3 */
     .houses-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -227,7 +226,6 @@
       color: #cbd5e1;
     }
 
-    /* Схема расположения квартир */
     .floor-plan {
       display: flex;
       flex-direction: column;
@@ -291,7 +289,6 @@
       opacity: 0.9;
     }
 
-    /* Таблица нарушений */
     .violations-table {
       width: 100%;
       border-collapse: collapse;
@@ -353,16 +350,16 @@
 </head>
 <body>
 
-  <div id="loader" class="loader-overlay">Синхронизация с таблицей...</div>
+  <div id="loader" class="loader-overlay">Подключение...</div>
 
   <div class="app">
     <!-- ЭКРАН 0: ЗАПРОС КОДА ДОСТУПА -->
     <div id="screen-auth" class="screen active">
       <div class="card auth-box">
         <h1>Вход в систему учёта</h1>
-        <p>Введите ежедневный код доступа из вкладки «Доступ» в Google Таблице</p>
+        <p>Введите ежедневный код доступа для начала работы</p>
         <input type="password" id="access-code-input" placeholder="••••••" maxlength="10">
-        <button class="btn btn-full" onclick="verifyAccessCode()">Войти</button>
+        <button class="btn btn-full" onclick="verifyAccessCode()">Подключиться</button>
         <div id="auth-error" class="error-text"></div>
       </div>
     </div>
@@ -408,7 +405,7 @@
       <div class="card">
         <div class="topbar">
           <button class="btn btn-back" onclick="renderApts(currentHouse)">← Назад к квартирам</button>
-          <button class="btn" id="save-btn" onclick="saveAptViolations()">Сохранить в таблицу</button>
+          <button class="btn" id="save-btn" onclick="saveAptViolations()">Сохранить</button>
         </div>
         <h2 id="apt-title" style="font-size: 18px; margin-bottom: 6px;">Квартира</h2>
         <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px;">Отметьте выявленные нарушения и нажмите «Сохранить»</p>
@@ -427,8 +424,8 @@
   </div>
 
   <script>
-    // ВСТАВЬТЕ СЮДА ССЫЛКУ НА ВАШ ВЕБ-СКРИПТ GOOGLE APPS SCRIPT:
-    const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyq4VIPAWeb7-na_QBa64BrY2DfkC0Bj1iCz5cGZpSQsMCBTwqqBzZ-8JrGH-Y8HkrT/exec';
+    // ВСТАВЬТЕ СЮДА ССЫЛКУ НА ВАШ ВЕБ-СКРИПТ:
+    const DATA_ENDPOINT_URL = 'https://script.google.com/macros/s/ВАШ_SCRIPT_ID/exec';
 
     const housesConfig = [
       { id: "И-6", locked: false },
@@ -494,8 +491,10 @@
       return `${d}.${m}.${y}`;
     }
 
-    function showLoader(show) {
-      document.getElementById('loader').style.display = show ? 'flex' : 'none';
+    function showLoader(show, text = "Подключение...") {
+      const loader = document.getElementById('loader');
+      loader.textContent = text;
+      loader.style.display = show ? 'flex' : 'none';
     }
 
     function switchScreen(id) {
@@ -513,37 +512,35 @@
         return;
       }
 
-      showLoader(true);
+      showLoader(true, "Подключение...");
       try {
-        const res = await fetch(`${GOOGLE_SCRIPT_URL}?action=auth&code=${encodeURIComponent(input)}`);
+        const res = await fetch(`${DATA_ENDPOINT_URL}?action=auth&code=${encodeURIComponent(input)}`);
         const json = await res.json();
         if (json.valid) {
           sessionCode = input;
           await loadDataForDate(selectedDateStr);
           renderHouses();
         } else {
-          errEl.textContent = 'Неверный код доступа. Проверьте вкладку «Доступ» в таблице.';
+          errEl.textContent = 'Неверный код доступа.';
         }
       } catch (e) {
-        errEl.textContent = 'Ошибка соединения с Google Таблицей.';
+        errEl.textContent = 'Ошибка подключения к серверу.';
       } finally {
         showLoader(false);
       }
     }
 
     async function loadDataForDate(dateStr) {
-      showLoader(true);
+      showLoader(true, "Загрузка данных...");
       try {
-        const res = await fetch(`${GOOGLE_SCRIPT_URL}?action=getData&code=${encodeURIComponent(sessionCode)}&date=${encodeURIComponent(dateStr)}`);
+        const res = await fetch(`${DATA_ENDPOINT_URL}?action=getData&code=${encodeURIComponent(sessionCode)}&date=${encodeURIComponent(dateStr)}`);
         const json = await res.json();
         if (json.state) {
           appState = json.state;
         } else {
-          console.warn('Ответ таблицы:', json);
           appState = createEmptyState();
         }
       } catch (e) {
-        console.error('Ошибка загрузки:', e);
         appState = createEmptyState();
       } finally {
         showLoader(false);
@@ -679,9 +676,9 @@
     }
 
     async function saveAptViolations() {
-      showLoader(true);
+      showLoader(true, "Сохранение...");
       try {
-        await fetch(GOOGLE_SCRIPT_URL, {
+        await fetch(DATA_ENDPOINT_URL, {
           method: 'POST',
           mode: 'no-cors',
           headers: { 'Content-Type': 'application/json' },
@@ -700,7 +697,7 @@
         }, 700);
       } catch (e) {
         showLoader(false);
-        alert('Ошибка при сохранении в таблицу.');
+        alert('Ошибка при сохранении.');
       }
     }
   </script>
