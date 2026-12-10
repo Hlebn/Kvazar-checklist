@@ -76,7 +76,7 @@
       margin-bottom: 20px;
     }
 
-    input[type="text"], input[type="password"], input[type="date"] {
+    input[type="password"], input[type="date"] {
       width: 100%;
       padding: 13px 16px;
       border-radius: 12px;
@@ -98,7 +98,18 @@
       margin-bottom: 0;
     }
 
-    input:focus {
+    .detail-input {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: #111829;
+      color: #f8fafc;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .detail-input:focus {
       border-color: var(--primary);
     }
 
@@ -116,11 +127,6 @@
 
     .btn:hover {
       background: var(--primary-hover);
-    }
-
-    .btn:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
     }
 
     .btn-full {
@@ -236,7 +242,7 @@
 
     .floor-row {
       display: grid;
-      grid-template-columns: repeat(9, minmax(72px, 1fr));
+      grid-template-columns: repeat(9, minmax(76px, 1fr));
       gap: 8px;
     }
 
@@ -286,9 +292,60 @@
 
     .apt-badge {
       font-size: 11px;
-      opacity: 0.9;
+      opacity: 0.92;
     }
 
+    /* Блок обязательных лекций */
+    .lectures-box {
+      background: rgba(59, 102, 245, 0.12);
+      border: 1.5px solid rgba(59, 102, 245, 0.45);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      display: none;
+    }
+
+    .lectures-box h3 {
+      font-size: 14px;
+      color: #93c5fd;
+      margin-bottom: 10px;
+    }
+
+    .lecture-item {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .lecture-item:first-of-type {
+      border-top: none;
+      padding-top: 0;
+    }
+
+    .lecture-link {
+      color: #60a5fa;
+      font-size: 12px;
+      text-decoration: underline;
+    }
+
+    .lecture-check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--bg-input);
+      padding: 7px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    /* Таблица нарушений */
     .violations-table {
       width: 100%;
       border-collapse: collapse;
@@ -301,6 +358,7 @@
       text-align: left;
       font-size: 13px;
       line-height: 1.4;
+      vertical-align: top;
     }
 
     .violations-table th {
@@ -327,6 +385,26 @@
       height: 20px;
       accent-color: var(--primary);
       cursor: pointer;
+    }
+
+    .extra-fields {
+      display: none;
+      margin-top: 10px;
+      padding: 10px;
+      background: var(--bg-input);
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      gap: 8px;
+      flex-direction: column;
+    }
+
+    .extra-fields.open {
+      display: flex;
+    }
+
+    .mask-preview {
+      font-size: 11px;
+      color: #93c5fd;
     }
 
     .loader-overlay {
@@ -357,7 +435,7 @@
     <div id="screen-auth" class="screen active">
       <div class="card auth-box">
         <h1>Вход в систему учёта</h1>
-        <p>Введите ежедневный код доступа для начала работы</p>
+        <p>Введите код доступа для начала работы</p>
         <input type="password" id="access-code-input" placeholder="••••••" maxlength="10">
         <button class="btn btn-full" onclick="verifyAccessCode()">Подключиться</button>
         <div id="auth-error" class="error-text"></div>
@@ -408,7 +486,10 @@
           <button class="btn" id="save-btn" onclick="saveAptViolations()">Сохранить</button>
         </div>
         <h2 id="apt-title" style="font-size: 18px; margin-bottom: 6px;">Квартира</h2>
-        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px;">Отметьте выявленные нарушения и нажмите «Сохранить»</p>
+        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 14px;">Отметьте нарушения, при необходимости укажите ФИО нарушителя и комментарий</p>
+
+        <!-- Блок лекций, активных на выбранную дату -->
+        <div id="lectures-box" class="lectures-box"></div>
 
         <table class="violations-table">
           <thead>
@@ -424,8 +505,8 @@
   </div>
 
   <script>
-    // ВСТАВЬТЕ СЮДА ССЫЛКУ НА ВАШ ВЕБ-СКРИПТ:
-    const DATA_ENDPOINT_URL = 'https://script.google.com/macros/s/AKfycbyq4VIPAWeb7-na_QBa64BrY2DfkC0Bj1iCz5cGZpSQsMCBTwqqBzZ-8JrGH-Y8HkrT/exec';
+    // ВСТАВЬТЕ СЮДА ВАШУ ССЫЛКУ /exec:
+    const DATA_ENDPOINT_URL = 'https://script.google.com/macros/s/ВАШ_SCRIPT_ID/exec';
 
     const housesConfig = [
       { id: "И-6", locked: false },
@@ -467,6 +548,9 @@
     let sessionCode = "";
     let selectedDateStr = "";
     let appState = createEmptyState();
+    let appDetails = createEmptyDetails();
+    let appLecturesDone = createEmptyDetails();
+    let activeLectures = [];
     let currentHouse = null;
     let currentApt = null;
 
@@ -474,11 +558,36 @@
       const empty = {};
       housesConfig.forEach(h => {
         empty[h.id] = {};
-        for (let apt = 17; apt <= 32; apt++) {
-          empty[h.id][apt] = new Array(16).fill(false);
-        }
+        for (let apt = 17; apt <= 32; apt++) empty[h.id][apt] = new Array(16).fill(false);
       });
       return empty;
+    }
+
+    function createEmptyDetails() {
+      const empty = {};
+      housesConfig.forEach(h => {
+        empty[h.id] = {};
+        for (let apt = 17; apt <= 32; apt++) empty[h.id][apt] = {};
+      });
+      return empty;
+    }
+
+    // Предпросмотр маскирования ФИО на клиенте
+    function maskFioPreview(raw) {
+      const clean = (raw || "").trim().replace(/\s+/g, " ");
+      if (!clean) return "";
+      if (clean.includes("*")) return clean;
+      const parts = clean.split(" ");
+      const surname = parts[0];
+      let mSurname = surname;
+      if (surname.length > 3) mSurname = surname.slice(0, 3) + "*".repeat(surname.length - 3);
+      else if (surname.length > 1) mSurname = surname.slice(0, 1) + "*".repeat(surname.length - 1);
+
+      const initials = [];
+      for (let i = 1; i < parts.length; i++) {
+        if (parts[i].length > 0) initials.push(parts[i][0].toUpperCase() + ".");
+      }
+      return initials.length > 0 ? `${mSurname} ${initials.join(" ")}` : mSurname;
     }
 
     const dateInput = document.getElementById('date-picker');
@@ -521,10 +630,10 @@
           await loadDataForDate(selectedDateStr);
           renderHouses();
         } else {
-          errEl.textContent = 'Неверный код доступа.';
+          errEl.textContent = 'Неверный код или доступ в это время закрыт.';
         }
       } catch (e) {
-        errEl.textContent = 'Ошибка подключения к серверу.';
+        errEl.textContent = 'Ошибка подключения.';
       } finally {
         showLoader(false);
       }
@@ -537,8 +646,14 @@
         const json = await res.json();
         if (json.state) {
           appState = json.state;
+          appDetails = json.details || createEmptyDetails();
+          appLecturesDone = json.lecturesDone || createEmptyDetails();
+          activeLectures = json.lectures || [];
         } else {
           appState = createEmptyState();
+          appDetails = createEmptyDetails();
+          appLecturesDone = createEmptyDetails();
+          activeLectures = [];
         }
       } catch (e) {
         appState = createEmptyState();
@@ -599,9 +714,7 @@
       const plan = document.getElementById('floor-plan');
       plan.innerHTML = '';
 
-      if (!appState[houseId]) {
-        appState[houseId] = createEmptyState()[houseId];
-      }
+      if (!appState[houseId]) appState[houseId] = createEmptyState()[houseId];
 
       [topFloorApts, bottomFloorApts].forEach(rowApts => {
         const rowDiv = document.createElement('div');
@@ -614,6 +727,9 @@
             rowDiv.appendChild(empty);
           } else {
             const count = (appState[houseId][aptNum] || []).filter(Boolean).length;
+            const doneMap = (appLecturesDone[houseId] && appLecturesDone[houseId][aptNum]) || {};
+            const hasDoneLecture = Object.values(doneMap).some(Boolean);
+
             const btn = document.createElement('button');
             btn.className = 'apt-btn';
 
@@ -624,6 +740,7 @@
             btn.innerHTML = `
               <span class="apt-num">Кв. ${aptNum}</span>
               <span class="apt-badge">Наруш.: ${count}</span>
+              ${hasDoneLecture ? '<span class="apt-badge" style="color:#93c5fd;">Лекция ✓</span>' : ''}
             `;
             btn.onclick = () => renderViolations(houseId, aptNum);
             rowDiv.appendChild(btn);
@@ -636,6 +753,63 @@
       switchScreen('screen-apts');
     }
 
+    function updateLecturesBanner() {
+      const box = document.getElementById('lectures-box');
+      const currentChecks = appState[currentHouse][currentApt];
+      const hasAnyViolation = currentChecks.some(Boolean);
+
+      if (!hasAnyViolation || activeLectures.length === 0) {
+        box.style.display = 'none';
+        box.innerHTML = '';
+        return;
+      }
+
+      // Фильтруем темы, подходящие под нарушения в квартире
+      const relevantLectures = activeLectures.filter(lec => {
+        if (!lec.scope || lec.scope.toLowerCase().includes("все")) return true;
+        return violationsSchema.some(v => currentChecks[v.index] && v.text.toLowerCase().includes(lec.scope.toLowerCase()));
+      });
+
+      if (relevantLectures.length === 0) {
+        box.style.display = 'none';
+        return;
+      }
+
+      if (!appLecturesDone[currentHouse]) appLecturesDone[currentHouse] = {};
+      if (!appLecturesDone[currentHouse][currentApt]) appLecturesDone[currentHouse][currentApt] = {};
+      const doneState = appLecturesDone[currentHouse][currentApt];
+
+      box.style.display = 'block';
+      box.innerHTML = `<h3>Обязательная лекция для этой квартиры (${selectedDateStr}):</h3>`;
+
+      relevantLectures.forEach(lec => {
+        const itemDiv = document.createElement('div');
+        itemDiv.className = 'lecture-item';
+
+        const infoDiv = document.createElement('div');
+        infoDiv.innerHTML = `
+          <div style="font-size: 13px; font-weight: 600;">${lec.topic}</div>
+          <div style="font-size: 11px; color: var(--text-muted);">Период: ${lec.start} – ${lec.end} ${lec.url ? `• <a class="lecture-link" href="${lec.url}" target="_blank" rel="noopener">Открыть текст лекции</a>` : ''}</div>
+        `;
+
+        const label = document.createElement('label');
+        label.className = 'lecture-check-label';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = !!doneState[lec.topic];
+        cb.onchange = () => {
+          doneState[lec.topic] = cb.checked;
+        };
+
+        label.appendChild(cb);
+        label.appendChild(document.createTextNode('Тема рассказана'));
+
+        itemDiv.appendChild(infoDiv);
+        itemDiv.appendChild(label);
+        box.appendChild(itemDiv);
+      });
+    }
+
     function renderViolations(houseId, aptNum) {
       currentHouse = houseId;
       currentApt = aptNum;
@@ -643,7 +817,11 @@
       const tbody = document.getElementById('violations-tbody');
       tbody.innerHTML = '';
 
+      if (!appDetails[houseId]) appDetails[houseId] = {};
+      if (!appDetails[houseId][aptNum]) appDetails[houseId][aptNum] = {};
+
       const currentChecks = appState[houseId][aptNum];
+      const currentDet = appDetails[houseId][aptNum];
 
       violationsSchema.forEach(item => {
         if (item.category) {
@@ -655,7 +833,51 @@
 
         const tr = document.createElement('tr');
         const tdText = document.createElement('td');
-        tdText.textContent = item.text;
+
+        const titleDiv = document.createElement('div');
+        titleDiv.textContent = item.text;
+        tdText.appendChild(titleDiv);
+
+        // Раскрывающийся блок ФИО и комментария
+        const extraDiv = document.createElement('div');
+        extraDiv.className = 'extra-fields' + (currentChecks[item.index] ? ' open' : '');
+
+        const existingDet = currentDet[item.index] || { fio: "", comment: "" };
+
+        const fioInput = document.createElement('input');
+        fioInput.type = 'text';
+        fioInput.className = 'detail-input';
+        fioInput.placeholder = 'ФИО нарушителя (необязательно)';
+        fioInput.value = existingDet.fio || "";
+
+        const previewSpan = document.createElement('div');
+        previewSpan.className = 'mask-preview';
+        if (fioInput.value) {
+          previewSpan.textContent = `В таблице отобразится как: ${maskFioPreview(fioInput.value)}`;
+        }
+
+        fioInput.oninput = () => {
+          if (!currentDet[item.index]) currentDet[item.index] = {};
+          currentDet[item.index].fio = fioInput.value;
+          previewSpan.textContent = fioInput.value.trim()
+            ? `В таблице отобразится как: ${maskFioPreview(fioInput.value)}`
+            : '';
+        };
+
+        const commentInput = document.createElement('input');
+        commentInput.type = 'text';
+        commentInput.className = 'detail-input';
+        commentInput.placeholder = 'Комментарий к замечанию (необязательно)';
+        commentInput.value = existingDet.comment || "";
+        commentInput.oninput = () => {
+          if (!currentDet[item.index]) currentDet[item.index] = {};
+          currentDet[item.index].comment = commentInput.value;
+        };
+
+        extraDiv.appendChild(fioInput);
+        extraDiv.appendChild(previewSpan);
+        extraDiv.appendChild(commentInput);
+        tdText.appendChild(extraDiv);
 
         const tdCheck = document.createElement('td');
         tdCheck.className = 'checkbox-cell';
@@ -664,6 +886,12 @@
         cb.checked = currentChecks[item.index];
         cb.onchange = () => {
           currentChecks[item.index] = cb.checked;
+          if (cb.checked) {
+            extraDiv.classList.add('open');
+          } else {
+            extraDiv.classList.remove('open');
+          }
+          updateLecturesBanner();
         };
 
         tdCheck.appendChild(cb);
@@ -672,6 +900,7 @@
         tbody.appendChild(tr);
       });
 
+      updateLecturesBanner();
       switchScreen('screen-violations');
     }
 
@@ -687,8 +916,18 @@
             date: selectedDateStr,
             house: currentHouse,
             apt: currentApt,
-            checks: appState[currentHouse][currentApt]
+            checks: appState[currentHouse][currentApt],
+            details: (appDetails[currentHouse] && appDetails[currentHouse][currentApt]) || {},
+            lecturesDone: (appLecturesDone[currentHouse] && appLecturesDone[currentHouse][currentApt]) || {}
           })
+        });
+
+        // Обновляем локальный превью-вид ФИО на замаскированный
+        const localDet = (appDetails[currentHouse] && appDetails[currentHouse][currentApt]) || {};
+        Object.keys(localDet).forEach(k => {
+          if (localDet[k] && localDet[k].fio) {
+            localDet[k].fio = maskFioPreview(localDet[k].fio);
+          }
         });
 
         setTimeout(() => {
